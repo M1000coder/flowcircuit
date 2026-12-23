@@ -1,0 +1,757 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="FlowCircuit — a local-first workflow automation studio that runs entirely in your browser.">
+<title>FlowCircuit — Local Workflow Automation Studio</title>
+<meta property="og:title" content="FlowCircuit">
+<meta property="og:type" content="website">
+<meta property="og:image" content="assets/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#6c4cf1">
+<link rel="icon" href="assets/logo.svg" type="image/svg+xml">
+<style>
+:root{--bg:#f4f6fb;--surface:#fff;--surface2:#eef1f8;--text:#17203a;--muted:#64708c;--line:#dbe1ee;--accent:#6c4cf1;--accent2:#00a7a0;--danger:#d92d20;--ok:#12805c;--warn:#b54708;--radius:16px;--shadow:0 10px 30px rgba(23,32,58,.10)}
+[data-theme=dark]{--bg:#0d1220;--surface:#151c30;--surface2:#1c2742;--text:#edf1ff;--muted:#a6b0ca;--line:#2a3757;--shadow:0 10px 30px rgba(0,0,0,.35)}
+*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;font-family:Inter,ui-sans-system,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--text)}
+a{color:var(--accent)}button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:3px solid color-mix(in srgb,var(--accent) 55%,transparent);outline-offset:2px}
+.skip{position:absolute;left:-999px;top:0;background:var(--accent);color:#fff;padding:.6rem 1rem;z-index:50}.skip:focus{left:0}
+.topbar{position:sticky;top:0;z-index:20;display:flex;gap:.75rem;align-items:center;flex-wrap:wrap;padding:.7rem 1rem;background:color-mix(in srgb,var(--surface) 92%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:center;gap:.65rem;font-weight:800;font-size:1.15rem}.brand small{display:block;font-weight:600;color:var(--muted);font-size:.72rem}
+img.logo{object-fit:cover}.logo{width:38px;height:38px;border-radius:11px;background:linear-gradient(135deg,var(--accent),var(--accent2));display:grid;place-items:center;color:#fff;font-weight:900}
+.spacer{flex:1}.btn{border:1px solid var(--line);background:var(--surface);border-radius:11px;padding:.55rem .85rem;cursor:pointer;font-weight:650;display:inline-flex;gap:.4rem;align-items:center}
+.btn:hover{border-color:var(--accent)}.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}.btn.teal{background:var(--accent2);border-color:var(--accent2);color:#fff}.btn.danger{color:var(--danger)}.btn.small{padding:.35rem .6rem;font-size:.86rem;border-radius:9px}
+.input,select.input,textarea.input{width:100%;border:1px solid var(--line);background:var(--surface);border-radius:11px;padding:.58rem .75rem}
+.layout{display:grid;grid-template-columns:320px 1fr;gap:1rem;max-width:1500px;margin:0 auto;padding:1rem}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:1rem}
+h1{font-size:1.45rem;margin:.1rem 0}h2{font-size:1.05rem;margin:.2rem 0 .7rem}h3{font-size:.95rem;margin:.8rem 0 .4rem}.muted{color:var(--muted)}.small{font-size:.86rem}
+.stats{display:grid;grid-template-columns:repeat(5,1fr);gap:.8rem;margin-bottom:1rem}.stat b{font-size:1.55rem;display:block}.stat span{color:var(--muted);font-size:.82rem}
+.filters{display:grid;grid-template-columns:1fr 1fr;gap:.5rem;margin:.7rem 0}
+.wf{border:1px solid var(--line);border-radius:13px;padding:.75rem;margin:.55rem 0;cursor:pointer;background:var(--surface)}.wf:hover{border-color:var(--accent)}.wf.active{border-color:var(--accent);box-shadow:0 0 0 2px color-mix(in srgb,var(--accent) 25%,transparent)}
+.badge{display:inline-block;padding:.12rem .5rem;border-radius:999px;font-size:.72rem;font-weight:750;background:var(--surface2);color:var(--muted)}.badge.on{background:#dcfae6;color:#067647}.badge.off{background:#fee4e2;color:#b42318}.badge.run{background:#e0eaff;color:#3538cd}
+.tag{display:inline-block;background:var(--surface2);border-radius:999px;padding:.1rem .45rem;font-size:.72rem;margin:.1rem}
+.grid2{display:grid;grid-template-columns:1fr 340px;gap:1rem}.row{display:flex;gap:.5rem;flex-wrap:wrap;align-items:center}
+.palette{display:flex;gap:.45rem;flex-wrap:wrap;margin:.6rem 0}.palette button{border:1px dashed var(--line);background:var(--surface2);border-radius:999px;padding:.4rem .7rem;cursor:pointer;font-weight:650}
+.boardWrap{overflow:auto;border:1px solid var(--line);border-radius:14px;background:radial-gradient(circle,var(--line) 1px,transparent 1px);background-size:22px 22px;background-color:var(--surface);min-height:430px}
+.board{position:relative;width:1100px;height:560px}.board svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.node{position:absolute;width:178px;border:2px solid var(--line);border-radius:14px;background:var(--surface);padding:.65rem;cursor:grab;box-shadow:var(--shadow);user-select:none;touch-action:none}
+.node.selected{border-color:var(--accent)}.node.running{border-color:var(--warn)}.node.done{border-color:var(--ok)}.node.failed{border-color:var(--danger)}
+.node .type{font-size:.7rem;text-transform:uppercase;letter-spacing:.06em;color:var(--accent);font-weight:850}.node b{display:block;margin:.15rem 0}.node p{margin:0;color:var(--muted);font-size:.78rem;word-break:break-word}
+label{display:block;font-weight:700;font-size:.85rem;margin:.65rem 0 .3rem}
+.log{background:#0b1020;color:#d6e4ff;border-radius:13px;padding:.8rem;height:230px;overflow:auto;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.82rem;white-space:pre-wrap}
+table{width:100%;border-collapse:collapse;font-size:.9rem}th,td{text-align:left;padding:.5rem;border-bottom:1px solid var(--line)}th{color:var(--muted)}
+dialog{border:1px solid var(--line);border-radius:16px;background:var(--surface);color:var(--text);max-width:560px;width:92vw}dialog::backdrop{background:rgba(0,0,0,.45)}
+kbd{background:var(--surface2);border:1px solid var(--line);border-bottom-width:2px;border-radius:6px;padding:.05rem .35rem}
+.toast{position:fixed;right:1rem;bottom:1rem;background:var(--text);color:var(--bg);padding:.8rem 1rem;border-radius:12px;z-index:60;box-shadow:var(--shadow);max-width:min(92vw,420px)}
+.empty{padding:2rem;text-align:center;color:var(--muted)}
+
+.proGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:1rem;margin-top:1rem}
+.proGrid h3{margin-top:0}.issue{border-left:4px solid var(--warn);padding:.45rem .7rem;margin:.45rem 0;background:var(--surface2);border-radius:8px}
+.issue.error{border-color:var(--danger)}.issue.ok{border-color:var(--ok)}
+.score{font-size:2rem;font-weight:900}.linkRow{display:flex;justify-content:space-between;gap:.5rem;padding:.35rem 0;border-bottom:1px solid var(--line)}
+.board{transform-origin:top left;transition:transform .2s}
+@media(max-width:1050px){.layout{grid-template-columns:1fr}.grid2{grid-template-columns:1fr}.stats{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:560px){.stats{grid-template-columns:1fr 1fr}.filters{grid-template-columns:1fr}.topbar .btn{padding:.45rem .6rem}}
+.v3hero{background:linear-gradient(135deg,#2a1660,#6c4cf1 55%,#00a7a0);color:#fff;border-radius:14px;padding:1rem}
+.v3hero h2{color:#fff}.v3hero p{color:#e6e2ff;margin:.3rem 0}.v3hero code{background:rgba(255,255,255,.18);color:#fff}
+@media(max-width:700px){.wfFields{grid-template-columns:1fr!important}.btn{min-height:42px}.palette button{min-height:40px}
+ input.input,select.input,textarea.input{font-size:16px}.layout{padding:.6rem}.card{padding:.8rem}}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to main content</a>
+<header class="topbar">
+  <div class="brand"><img class="logo" src="assets/logo.svg" alt="" width="38" height="38"><span>FlowCircuit<small>Local-first workflow automation</small></span></div>
+  <div class="spacer"></div>
+  <button class="btn" id="importBtn">⇩ Import</button>
+  <button class="btn" id="exportBtn">⇪ Export</button>
+  <button class="btn" id="themeBtn" aria-label="Toggle colour theme">◐ Theme</button>
+  <button class="btn" id="helpBtn" aria-label="Keyboard shortcuts">? Shortcuts</button>
+  <input type="file" id="fileInput" accept="application/json,.json" hidden aria-label="Import JSON file">
+</header>
+
+<div class="layout">
+  <aside aria-label="Workflows">
+    <section class="card">
+      <h2>Workflows</h2>
+      <label for="search">Search</label>
+      <input class="input" id="search" type="search" placeholder="Name, tag, trigger…  ( / )" autocomplete="off">
+      <div class="filters">
+        <div><label for="statusFilter">Status</label><select class="input" id="statusFilter"><option value="">All</option><option value="active">Active</option><option value="paused">Paused</option></select></div>
+        <div><label for="sortBy">Sort</label><select class="input" id="sortBy"><option value="updated">Recently updated</option><option value="name">Name A–Z</option><option value="runs">Most runs</option></select></div>
+      </div>
+      <div class="row"><button class="btn primary" id="newBtn">＋ New workflow <kbd>N</kbd></button></div>
+      <h3>Start from a template</h3>
+      <div class="row" id="templates"></div>
+      <div id="wfList" role="list" aria-live="polite"></div>
+    </section>
+    <section class="card" style="margin-top:1rem">
+      <h2>Global variables</h2>
+      <p class="muted small">Reference them in node config as <code>{{name}}</code>. Stored only in this browser.</p>
+      <div id="vars"></div>
+      <div class="row" style="margin-top:.6rem"><input class="input" id="varKey" placeholder="key" style="flex:1" aria-label="Variable key"><input class="input" id="varVal" placeholder="value" style="flex:1" aria-label="Variable value"><button class="btn" id="addVar">Add</button></div>
+    </section>
+  </aside>
+
+  <main id="main" tabindex="-1">
+    <section class="stats" aria-label="Statistics">
+      <div class="card stat"><b id="stWorkflows">0</b><span>Workflows</span></div>
+      <div class="card stat"><b id="stActive">0</b><span>Active</span></div>
+      <div class="card stat"><b id="stRuns">0</b><span>Total runs</span></div>
+      <div class="card stat"><b id="stSuccess">—</b><span>Success rate</span></div>
+      <div class="card stat"><b id="stNodes">0</b><span>Nodes</span></div>
+    </section>
+
+    <section class="card" id="editorCard">
+      <div class="row"><div style="flex:1;min-width:220px"><h1 id="wfTitle">Select a workflow</h1><p class="muted small" id="wfMeta"></p></div>
+      <button class="btn" id="toggleBtn">Pause</button><button class="btn" id="dupBtn">Duplicate</button>
+      <button class="btn danger" id="delBtn">Delete</button>
+      <button class="btn teal" id="runBtn">▶ Run simulation <kbd>R</kbd></button></div>
+
+      <div class="filters wfFields" style="grid-template-columns:2fr 1fr 1fr">
+        <div><label for="wfName">Name</label><input class="input" id="wfName"></div>
+        <div><label for="wfTrigger">Trigger</label><select class="input" id="wfTrigger"><option>Manual</option><option>Schedule</option><option>Webhook</option><option>Form submitted</option><option>File changed</option></select></div>
+        <div><label for="wfTags">Tags (comma separated)</label><input class="input" id="wfTags"></div>
+      </div>
+      <label for="wfDesc">Description</label><textarea class="input" id="wfDesc" rows="2"></textarea>
+
+      <h3>Add a node</h3>
+      <div class="palette" id="palette" aria-label="Node palette"></div>
+      <div class="row">
+        <button class="btn small" id="autoConnect">Auto-connect in order</button>
+        <button class="btn small" id="connectMode" aria-pressed="false">Connect from selected…</button>
+        <button class="btn small" id="clearLinks">Clear connections</button>
+        <span class="muted small">Drag nodes to arrange them. Click a node to edit it.</span>
+      </div>
+      <div class="boardWrap" style="margin-top:.7rem"><div class="board" id="board" aria-label="Workflow canvas">
+        <svg id="links" aria-hidden="true"><defs><marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6 Z" fill="#6c4cf1"/></marker></defs></svg>
+      </div></div>
+    </section>
+
+    <div class="grid2" style="margin-top:1rem">
+      <section class="card"><h2>Execution log</h2><div class="log" id="log" aria-live="polite">Ready. Press “Run simulation” — nothing leaves your browser, no real request is sent.</div>
+      <h3>Run history</h3><div style="overflow:auto"><table><thead><tr><th>When</th><th>Workflow</th><th>Status</th><th>Steps</th><th>Duration</th></tr></thead><tbody id="history"></tbody></table></div></section>
+
+      <section class="card" aria-label="Node inspector"><h2>Node inspector</h2><div id="inspector"><p class="muted">Select a node on the canvas.</p></div></section>
+    </div>
+
+    <section class="card" id="proTools" aria-label="Pro tools">
+      <div class="row"><div style="flex:1"><h2>Pro tools — validation, undo, branches &amp; portability</h2>
+      <p class="muted small">Complaint fixes shipped in v2: cycle/orphan detection, secret warnings, undo/redo, true/false branch labels, pinned test payloads, zoom, cron preview and a portable diagram export.</p></div>
+      <span class="badge run">v2</span></div>
+      <div class="row">
+        <button class="btn primary" id="validateBtn">✓ Validate workflow</button>
+        <button class="btn" id="undoBtn2">↩ Undo <kbd>Ctrl+Z</kbd></button>
+        <button class="btn" id="redoBtn2">↪ Redo <kbd>Ctrl+Y</kbd></button>
+        <button class="btn" id="zoomOut" aria-label="Zoom canvas out">− Zoom</button>
+        <span id="zoomLabel" class="muted small">100%</span>
+        <button class="btn" id="zoomIn" aria-label="Zoom canvas in">+ Zoom</button>
+        <button class="btn" id="fitBtn">Fit canvas</button>
+        <button class="btn" id="dupNodeBtn">Duplicate selected node</button>
+      </div>
+      <div class="proGrid">
+        <div><h3>Health report</h3><div id="healthReport" aria-live="polite"><p class="muted small">Run validation to check cycles, orphan nodes, unknown variables, missing triggers and secret-looking config.</p></div></div>
+        <div><h3>Connections &amp; branches</h3><p class="muted small">Label outgoing edges of a Condition node <b>true</b>/<b>false</b>; remove any single connection without clearing all.</p><div id="linkList"></div>
+        <div class="row" style="margin-top:.5rem"><button class="btn small" id="branchBtn">Auto-label condition branches</button></div></div>
+        <div><h3>Pinned test payload</h3><label for="payloadBox">Sample JSON input (stored locally)</label>
+        <textarea class="input" id="payloadBox" rows="5" spellcheck="false" placeholder='{"email":"person@example.com","plan":"pro"}'></textarea>
+        <div class="row" style="margin-top:.5rem"><button class="btn small primary" id="pinPayload">Pin payload</button><button class="btn small" id="previewExpr">Preview {{payload.*}} expressions</button></div>
+        <div id="payloadOut" class="small" aria-live="polite"></div></div>
+        <div><h3>Schedule &amp; export</h3><label for="cronBox">Cron expression (minute hour day month weekday)</label>
+        <input class="input" id="cronBox" value="0 8 * * 1-5" spellcheck="false">
+        <div class="row" style="margin-top:.5rem"><button class="btn small" id="cronBtn">Preview next 5 runs</button></div>
+        <div id="cronOut" class="small" aria-live="polite"></div>
+        <h3 style="margin-top:1rem">Portable export</h3>
+        <div class="row"><button class="btn small" id="exportOne">Export this workflow</button><button class="btn small" id="copyMermaid">Copy Mermaid diagram</button></div>
+        <p class="muted small">Mermaid text pastes into docs/issues and renders as a flowchart — no lock-in to this tool.</p></div>
+      </div>
+    </section>
+    <section class="card" id="engineTools" aria-label="Execution engine" style="margin-top:1rem">
+      <div class="v3hero"><h2>Execution engine — real local dataflow</h2>
+      <p>New in v3: nodes actually transform and route data. Conditions evaluate a safe expression language (no <code>eval</code>), true/false branches prune downstream nodes, transforms assign fields, email/HTTP/database steps produce local action records, and you can batch-run items and download a run report. Still zero network calls — nothing is ever sent.</p>
+      <span class="badge run">v3</span> <span class="badge" id="netPill">●</span></div>
+      <div class="row" style="margin-top:.7rem">
+        <button class="btn primary" id="runDataBtn">▶ Run with pinned payload</button>
+        <button class="btn" id="batchBtn">Batch run items</button>
+        <button class="btn" id="reportJsonBtn">Download run report (JSON)</button>
+        <button class="btn" id="reportCsvBtn">Download steps (CSV)</button>
+        <button class="btn" id="storageBtn">Local storage usage</button>
+      </div>
+      <div id="storageOut" aria-live="polite"></div>
+      <div class="proGrid">
+        <div><h3>How data flows</h3>
+          <p class="muted small">The pinned payload (Pro tools above) enters at the trigger and flows node to node. A node runs only if an incoming edge is active: a Condition activates its <b>true</b> or <b>false</b> labelled edges, and everything downstream of the other branch is skipped. Joins run when any incoming branch is active.</p>
+          <p class="muted small"><b>Transform</b> lines look like <code>email = lower(email)</code> or <code>total = price * qty</code> (one per line). <b>Condition</b> config is an expression like <code>amount &gt; 100 and plan == "pro"</code>. Add <code>failTimes=1</code> with retries to rehearse a flaky step that recovers; <code>fail</code> always fails. <b>Delay</b> accepts <code>500ms</code>, <code>2s</code>, <code>1m</code> (playback capped).</p></div>
+        <div><h3>Expression tester</h3>
+          <label for="exprBox">Expression (payload + global variables, no eval)</label>
+          <input class="input" id="exprBox" value='lower(email) contains "@"' spellcheck="false">
+          <div class="row" style="margin-top:.5rem"><button class="btn small primary" id="exprBtn">Evaluate</button></div>
+          <div id="exprOut" aria-live="polite"></div>
+          <p class="muted small">Operators: <code>== != &lt; &gt; &lt;= &gt;= + - * / % and or not contains startsWith endsWith</code>. Functions: <code>lower upper trim len round abs number string default</code>. Paths: <code>payload.customer.email</code>, <code>vars.appName</code>, or bare field names.</p></div>
+        <div><h3>Run output &amp; action records</h3><div id="runDataOut" aria-live="polite">
+          <p class="muted small">Run with the pinned payload to see the final data object and every simulated email/HTTP/database/notify action recorded locally.</p></div></div>
+      </div>
+    </section>
+    <p class="muted small" style="margin-top:1rem">Simulation only: HTTP, email, database and code nodes are modelled locally and never execute against real services. See <a href="docs/PARITY_AND_LIMITS.md">parity &amp; limits</a>.</p>
+  </main>
+</div>
+
+<dialog id="help" aria-labelledby="helpTitle"><h2 id="helpTitle">Keyboard shortcuts</h2>
+<p><kbd>/</kbd> Search &nbsp; <kbd>N</kbd> New workflow &nbsp; <kbd>R</kbd> Run simulation<br><kbd>Ctrl/⌘+S</kbd> Save now &nbsp; <kbd>Ctrl/⌘+E</kbd> Export &nbsp; <kbd>?</kbd> This help &nbsp; <kbd>Esc</kbd> Close</p>
+<p class="muted small">Shortcuts are ignored while you type in a field.</p>
+<button class="btn primary" onclick="document.getElementById('help').close()">Close</button></dialog>
+<div id="toast" aria-live="polite"></div>
+
+<script>
+"use strict";
+const KEY="flowcircuit.v1", $=s=>document.querySelector(s), uid=()=>Math.random().toString(36).slice(2,9)+Date.now().toString(36).slice(-4);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const NODE_TYPES=[["Trigger","▶"],["HTTP Request","⇄"],["Transform","ƒx"],["Condition","◇"],["Send Email","✉"],["Database","▦"],["Delay","◷"],["Webhook","⚓"],["Code (simulated)","</>"],["Notify","🔔"]];
+const now=()=>new Date().toISOString();
+function node(type,x,y,label,config){return{id:uid(),type,x,y,label:label||type,config:config||"",retries:0,continueOnError:false}}
+function seed(){const a={id:uid(),name:"Welcome new signups",desc:"When a form is submitted, enrich the record and send a welcome message (simulated).",trigger:"Form submitted",tags:["onboarding","email"],active:true,updatedAt:now(),nodes:[node("Trigger",30,60,"Form submitted","source=signup-form"),node("Transform",270,60,"Normalise fields","email = lower(email)"),node("Condition",510,60,"Valid email?",'email contains "@"'),node("Send Email",750,40,"Welcome email","to={{email}} template=welcome"),node("Database",750,220,"Save contact","table=contacts upsert")],links:[]};
+a.links=[[a.nodes[0].id,a.nodes[1].id],[a.nodes[1].id,a.nodes[2].id],[a.nodes[2].id,a.nodes[3].id,"true"],[a.nodes[2].id,a.nodes[4].id,"false"],[a.nodes[3].id,a.nodes[4].id]];
+const b={id:uid(),name:"Daily report digest",desc:"Collect metrics every morning and post a summary (simulated).",trigger:"Schedule",tags:["reports"],active:false,updatedAt:now(),nodes:[node("Trigger",30,80,"Every day 08:00","cron=0 8 * * *"),node("HTTP Request",280,80,"Fetch metrics","GET https://example.invalid/metrics"),node("Transform",530,80,"Summarise","group by day"),node("Notify",780,80,"Post digest","channel=#reports")],links:[]};
+b.links=b.nodes.slice(0,-1).map((n,i)=>[n.id,b.nodes[i+1].id]);
+return{workflows:[a,b],runs:[],vars:{email:"person@example.com",appName:"My App"},selectedId:a.id,theme:"light"}}
+let state;try{state=JSON.parse(localStorage.getItem(KEY))||seed()}catch{state=seed()}
+if(!state.workflows)state=seed();
+let selectedNode=null,connectFrom=null,lastDeleted=null;
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(state))}catch(e){toast("Could not save locally ("+e.message+"). Export a backup now.")}};
+const cur=()=>state.workflows.find(w=>w.id===state.selectedId)||state.workflows[0];
+function toast(msg,undo){const t=$("#toast");t.innerHTML=`<div class="toast">${esc(msg)} ${undo?'<button class="btn small" id="undoBtn">Undo</button>':""}</div>`;
+if(undo)$("#undoBtn").onclick=()=>{if(lastDeleted){state.workflows.unshift(lastDeleted);state.selectedId=lastDeleted.id;lastDeleted=null;save();render();}t.innerHTML=""};
+setTimeout(()=>t.innerHTML="",undo?7000:3200)}
+function substitute(s){return String(s||"").replace(/\{\{(\w+)\}\}/g,(m,k)=>state.vars[k]??m)}
+
+function render(){
+ document.documentElement.dataset.theme=state.theme||"light";
+ const q=$("#search").value.trim().toLowerCase(),sf=$("#statusFilter").value,sort=$("#sortBy").value;
+ let list=state.workflows.filter(w=>(!sf||(sf==="active")===w.active)&&(!q||(w.name+" "+w.desc+" "+w.trigger+" "+w.tags.join(" ")).toLowerCase().includes(q)));
+ list.sort((a,b)=>sort==="name"?a.name.localeCompare(b.name):sort==="runs"?(runCount(b)-runCount(a)):b.updatedAt.localeCompare(a.updatedAt));
+ $("#wfList").innerHTML=list.length?list.map(w=>`<article class="wf ${w.id===state.selectedId?"active":""}" role="listitem" tabindex="0" data-id="${esc(w.id)}" aria-label="${esc(w.name)}">
+   <b>${esc(w.name)}</b> <span class="badge ${w.active?"on":"off"}">${w.active?"Active":"Paused"}</span><br>
+   <span class="muted small">${esc(w.trigger)} · ${w.nodes.length} nodes · ${runCount(w)} runs</span><br>${w.tags.map(t=>`<span class="tag">${esc(t)}</span>`).join("")}</article>`).join("")
+   :`<div class="empty">No workflow matches.<br><button class="btn" onclick="document.querySelector('#search').value='';render()">Clear search</button></div>`;
+ document.querySelectorAll(".wf").forEach(el=>{el.onclick=()=>{state.selectedId=el.dataset.id;selectedNode=null;save();render()};el.onkeydown=e=>{if(e.key==="Enter")el.click()}});
+ const runs=state.runs,ok=runs.filter(r=>r.status==="success").length;
+ $("#stWorkflows").textContent=state.workflows.length;$("#stActive").textContent=state.workflows.filter(w=>w.active).length;
+ $("#stRuns").textContent=runs.length;$("#stSuccess").textContent=runs.length?Math.round(ok/runs.length*100)+"%":"—";
+ $("#stNodes").textContent=state.workflows.reduce((n,w)=>n+w.nodes.length,0);
+ $("#vars").innerHTML=Object.entries(state.vars).map(([k,v])=>`<div class="row" style="justify-content:space-between"><span><code>{{${esc(k)}}}</code> = ${esc(v)}</span><button class="btn small danger" data-var="${esc(k)}" aria-label="Delete variable ${esc(k)}">✕</button></div>`).join("")||'<p class="muted small">No variables yet.</p>';
+ document.querySelectorAll("[data-var]").forEach(b=>b.onclick=()=>{delete state.vars[b.dataset.var];save();render()});
+ $("#history").innerHTML=runs.slice(0,12).map(r=>`<tr><td>${new Date(r.at).toLocaleString()}</td><td>${esc(r.workflow)}</td><td><span class="badge ${r.status==="success"?"on":"off"}">${esc(r.status)}</span></td><td>${r.steps}</td><td>${r.ms} ms</td></tr>`).join("")||'<tr><td colspan="5" class="muted">No runs yet.</td></tr>';
+ renderEditor();if(typeof renderLinks==="function")renderLinks();
+}
+function runCount(w){return state.runs.filter(r=>r.workflowId===w.id).length}
+function renderEditor(){
+ const w=cur(),card=$("#editorCard");
+ if(!w){$("#wfTitle").textContent="No workflow yet";$("#board").querySelectorAll(".node").forEach(n=>n.remove());return}
+ state.selectedId=w.id;
+ $("#wfTitle").textContent=w.name;$("#wfMeta").textContent=`${w.active?"Active":"Paused"} · ${w.trigger} · updated ${new Date(w.updatedAt).toLocaleString()}`;
+ if(document.activeElement.id!=="wfName")$("#wfName").value=w.name;
+ if(document.activeElement.id!=="wfDesc")$("#wfDesc").value=w.desc;
+ if(document.activeElement.id!=="wfTags")$("#wfTags").value=w.tags.join(", ");
+ $("#wfTrigger").value=w.trigger;$("#toggleBtn").textContent=w.active?"Pause":"Activate";
+ const board=$("#board");board.querySelectorAll(".node").forEach(n=>n.remove());
+ const svg=$("#links");svg.querySelectorAll("line").forEach(l=>l.remove());
+ const byId=Object.fromEntries(w.nodes.map(n=>[n.id,n]));
+ w.links.forEach(([a,b])=>{const A=byId[a],B=byId[b];if(!A||!B)return;const l=document.createElementNS("http://www.w3.org/2000/svg","line");
+  l.setAttribute("x1",A.x+178);l.setAttribute("y1",A.y+38);l.setAttribute("x2",B.x);l.setAttribute("y2",B.y+38);
+  l.setAttribute("stroke","#6c4cf1");l.setAttribute("stroke-width","2");l.setAttribute("marker-end","url(#arrow)");svg.appendChild(l)});
+ w.nodes.forEach(n=>{const d=document.createElement("div");d.className="node"+(n.id===selectedNode?" selected":"");d.dataset.id=n.id;
+  d.style.left=n.x+"px";d.style.top=n.y+"px";d.tabIndex=0;d.setAttribute("role","button");d.setAttribute("aria-label",n.type+": "+n.label);
+  d.innerHTML=`<span class="type">${esc(n.type)}</span><b>${esc(n.label)}</b><p>${esc(substitute(n.config)||"No config")}</p>`;
+  d.onclick=()=>{if(connectFrom===n.id){connectFrom=null;$("#connectMode").setAttribute("aria-pressed","false");toast("Connect cancelled")}else if(connectFrom&&connectFrom!==n.id){if(!w.links.some(([a,b])=>a===connectFrom&&b===n.id))w.links.push([connectFrom,n.id]);connectFrom=null;$("#connectMode").setAttribute("aria-pressed","false");touch(w);toast("Nodes connected")}selectedNode=n.id;save();render()};
+  d.onkeydown=e=>{if(e.key==="Enter")d.click();const step=e.shiftKey?20:5;if(e.key.startsWith("Arrow")){e.preventDefault();if(e.key==="ArrowLeft")n.x=Math.max(0,n.x-step);if(e.key==="ArrowRight")n.x+=step;if(e.key==="ArrowUp")n.y=Math.max(0,n.y-step);if(e.key==="ArrowDown")n.y+=step;touch(w);render()}};
+  d.onpointerdown=e=>{if(e.button!==0)return;const sx=e.clientX/(typeof zoom==="number"?zoom:1)-n.x,sy=e.clientY/(typeof zoom==="number"?zoom:1)-n.y;d.setPointerCapture(e.pointerId);
+   const move=ev=>{const z=typeof zoom==="number"?zoom:1;n.x=Math.max(0,Math.min(900,ev.clientX/z-sx));n.y=Math.max(0,Math.min(470,ev.clientY/z-sy));d.style.left=n.x+"px";d.style.top=n.y+"px"};
+   const up=()=>{d.removeEventListener("pointermove",move);d.removeEventListener("pointerup",up);touch(w);render()};
+   d.addEventListener("pointermove",move);d.addEventListener("pointerup",up)};
+  board.appendChild(d)});
+ renderInspector(w);
+}
+function touch(w){w.updatedAt=now();save()}
+function renderInspector(w){
+ const n=w?.nodes.find(x=>x.id===selectedNode),box=$("#inspector");
+ if(!n){box.innerHTML='<p class="muted">Select a node on the canvas.</p>';return}
+ box.innerHTML=`<span class="badge run">${esc(n.type)}</span>
+ <label for="nLabel">Label</label><input class="input" id="nLabel" value="${esc(n.label)}">
+ <label for="nConfig">Configuration</label><textarea class="input" id="nConfig" rows="3" placeholder="e.g. to={{email}} — include the word fail to simulate an error">${esc(n.config)}</textarea>
+ <label for="nRetries">Retries on failure (0–3)</label><input class="input" id="nRetries" type="number" min="0" max="3" value="${n.retries}">
+ <label style="font-weight:600"><input type="checkbox" id="nContinue" ${n.continueOnError?"checked":""}> Continue workflow if this node fails</label>
+ <div class="row" style="margin-top:.7rem"><button class="btn primary" id="nSave">Save node</button><button class="btn danger" id="nDelete">Delete node</button></div>
+ <p class="muted small">Tip: put <code>fail</code> in the configuration to rehearse error handling.</p>`;
+ $("#nSave").onclick=()=>{n.label=$("#nLabel").value.trim()||n.type;n.config=$("#nConfig").value;n.retries=Math.max(0,Math.min(3,+$("#nRetries").value||0));n.continueOnError=$("#nContinue").checked;touch(w);render();toast("Node saved")};
+ $("#nDelete").onclick=()=>{w.nodes=w.nodes.filter(x=>x.id!==n.id);w.links=w.links.filter(([a,b])=>a!==n.id&&b!==n.id);selectedNode=null;touch(w);render();toast("Node deleted")};
+}
+/* palette + templates */
+$("#palette").innerHTML=NODE_TYPES.map(([t,i])=>`<button data-type="${esc(t)}">${i} ${esc(t)}</button>`).join("");
+document.querySelectorAll("#palette button").forEach(b=>b.onclick=()=>{const w=cur();if(!w)return;const n=node(b.dataset.type,40+(w.nodes.length%4)*240,40+(Math.floor(w.nodes.length/4)%3)*150);w.nodes.push(n);selectedNode=n.id;touch(w);render();toast(n.type+" node added")});
+const TEMPLATES=[["Lead capture",["Trigger","Transform","Database","Notify"]],["Invoice reminder",["Trigger","Condition","Send Email","Delay","Send Email"]],["Data sync",["Webhook","HTTP Request","Transform","Database"]]];
+$("#templates").innerHTML=TEMPLATES.map(([n],i)=>`<button class="btn small" data-tpl="${i}">${esc(n)}</button>`).join("");
+document.querySelectorAll("[data-tpl]").forEach(b=>b.onclick=()=>{const[name,types]=TEMPLATES[+b.dataset.tpl];
+ const w={id:uid(),name,desc:"Created from the "+name+" template. Edit every step before relying on it.",trigger:"Manual",tags:["template"],active:false,updatedAt:now(),nodes:types.map((t,i)=>node(t,30+i*235,90)),links:[]};
+ w.links=w.nodes.slice(0,-1).map((n,i)=>[n.id,w.nodes[i+1].id]);state.workflows.unshift(w);state.selectedId=w.id;save();render();toast("Template added")});
+
+/* workflow actions */
+function newWorkflow(){const w={id:uid(),name:"Untitled workflow",desc:"",trigger:"Manual",tags:[],active:false,updatedAt:now(),nodes:[node("Trigger",40,90,"Manual start")],links:[]};state.workflows.unshift(w);state.selectedId=w.id;save();render();$("#wfName").focus();$("#wfName").select()}
+$("#newBtn").onclick=newWorkflow;
+$("#toggleBtn").onclick=()=>{const w=cur();if(w){w.active=!w.active;touch(w);render();toast(w.active?"Workflow activated (simulation)":"Workflow paused")}};
+$("#dupBtn").onclick=()=>{const w=cur();if(!w)return;const c=JSON.parse(JSON.stringify(w));c.id=uid();c.name+=" copy";c.active=false;const map={};c.nodes.forEach(n=>{map[n.id]=uid();n.id=map[n.id]});c.links=c.links.map(([a,b])=>[map[a],map[b]]);state.workflows.unshift(c);state.selectedId=c.id;save();render();toast("Workflow duplicated")};
+$("#delBtn").onclick=()=>{const w=cur();if(!w||!confirm("Delete “"+w.name+"”?"))return;lastDeleted=w;state.workflows=state.workflows.filter(x=>x.id!==w.id);state.selectedId=state.workflows[0]?.id;save();render();toast("Workflow deleted",true)};
+[["#wfName",v=>cur().name=v||"Untitled workflow"],["#wfDesc",v=>cur().desc=v],["#wfTags",v=>cur().tags=v.split(",").map(s=>s.trim()).filter(Boolean)],["#wfTrigger",v=>cur().trigger=v]]
+ .forEach(([sel,fn])=>$(sel).addEventListener("change",e=>{if(cur()){fn(e.target.value);touch(cur());render()}}));
+$("#autoConnect").onclick=()=>{const w=cur();if(w){w.links=w.nodes.slice(0,-1).map((n,i)=>[n.id,w.nodes[i+1].id]);touch(w);render();toast("Connected in order")}};
+$("#clearLinks").onclick=()=>{const w=cur();if(w){w.links=[];touch(w);render()}};
+$("#connectMode").onclick=e=>{if(!selectedNode){toast("Select a source node first");return}connectFrom=selectedNode;e.currentTarget.setAttribute("aria-pressed","true");toast("Now click the target node")};
+$("#addVar").onclick=()=>{const k=$("#varKey").value.trim().replace(/[^\w]/g,"");if(!k){toast("Enter a variable key");return}state.vars[k]=$("#varVal").value;$("#varKey").value=$("#varVal").value="";save();render()};
+["search","statusFilter","sortBy"].forEach(id=>$("#"+id).addEventListener("input",render));
+
+/* run simulation: deterministic topological ordering, local only, no eval, no network */
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+function orderNodes(w){const indeg=new Map(w.nodes.map(n=>[n.id,0])),adj=new Map(w.nodes.map(n=>[n.id,[]]));
+ w.links.forEach(([a,b])=>{if(adj.has(a)&&indeg.has(b)){adj.get(a).push(b);indeg.set(b,indeg.get(b)+1)}});
+ const queue=w.nodes.filter(n=>indeg.get(n.id)===0),out=[],seen=new Set();
+ while(queue.length){const n=queue.shift();if(seen.has(n.id))continue;seen.add(n.id);out.push(n);
+  (adj.get(n.id)||[]).forEach(id=>{indeg.set(id,indeg.get(id)-1);if(indeg.get(id)<=0)queue.push(w.nodes.find(x=>x.id===id))})}
+ w.nodes.forEach(n=>{if(!seen.has(n.id))out.push(n)});return out}
+let running=false;
+async function run(){if(typeof runWithData==="function")return runWithData();const w=cur();if(!w||running)return;if(!w.nodes.length){toast("Add at least one node");return}
+ running=true;$("#runBtn").disabled=true;const log=$("#log"),t0=performance.now();let lines=[`▶ ${w.name} — ${new Date().toLocaleTimeString()} (local simulation)`];log.textContent=lines.join("\n");
+ let failed=false,steps=0;
+ for(const n of orderNodes(w)){steps++;const el=document.querySelector(`.node[data-id="${n.id}"]`);el?.classList.add("running");
+  let attempt=0,ok=false;
+  while(attempt<=n.retries&&!ok){attempt++;await sleep(260);
+   ok=!/fail/i.test(n.config);
+   lines.push(`${ok?"✓":"✗"} ${n.type} · ${n.label}${attempt>1?` (attempt ${attempt})`:""} — ${substitute(n.config)||"no config"}`);
+   log.textContent=lines.join("\n");log.scrollTop=log.scrollHeight}
+  el?.classList.remove("running");el?.classList.add(ok?"done":"failed");
+  if(!ok&&!n.continueOnError){failed=true;lines.push("■ Stopped: node failed and “continue on error” is off.");break}
+  if(!ok)lines.push("→ Continuing despite failure (configured).")}
+ const ms=Math.round(performance.now()-t0);
+ lines.push(failed?`■ Run failed in ${ms} ms`:`■ Run succeeded in ${ms} ms — simulated only, nothing was sent anywhere.`);
+ log.textContent=lines.join("\n");
+ state.runs.unshift({id:uid(),workflowId:w.id,workflow:w.name,at:now(),status:failed?"failed":"success",steps,ms});
+ state.runs=state.runs.slice(0,200);save();running=false;$("#runBtn").disabled=false;render();
+ document.querySelectorAll(".node").forEach(el=>setTimeout(()=>el.classList.remove("done","failed"),4000))}
+$("#runBtn").onclick=run;
+
+/* import / export / theme / shortcuts */
+$("#exportBtn").onclick=()=>{const blob=new Blob([JSON.stringify({app:"flowcircuit",version:3,exportedAt:now(),data:state},null,2)],{type:"application/json"});
+ const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="flowcircuit-export.json";a.click();URL.revokeObjectURL(a.href);toast("Exported JSON")};
+$("#importBtn").onclick=()=>$("#fileInput").click();
+$("#fileInput").onchange=async e=>{const f=e.target.files[0];if(!f)return;
+ try{const parsed=JSON.parse(await f.text()),data=parsed.data||parsed;
+  if(!Array.isArray(data.workflows))throw new Error("missing workflows array");
+  if(!confirm(`Import ${data.workflows.length} workflow(s)? This replaces current local data. Imported data is sanitised (ids, types, sizes).`))return;
+  state={...sanitizeFlowState(data,uid),theme:state.theme};selectedNode=null;
+  save();render();toast("Import complete")}catch(err){toast("Import failed: "+err.message)}e.target.value=""};
+$("#themeBtn").onclick=()=>{state.theme=state.theme==="dark"?"light":"dark";save();render()};
+$("#helpBtn").onclick=()=>$("#help").showModal();
+document.addEventListener("keydown",e=>{const typing=/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName);
+ if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="s"){e.preventDefault();save();toast("Saved to this browser");return}
+ if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="e"){e.preventDefault();$("#exportBtn").click();return}
+ if(typing)return;
+ if(e.key==="/"){e.preventDefault();$("#search").focus()}else if(e.key.toLowerCase()==="n")newWorkflow();
+ else if(e.key.toLowerCase()==="r")run();else if(e.key==="?")$("#help").showModal()});
+/* ===== v2 Pro tools ===== */
+/*PRO-CORE-START*/
+function validateWorkflow(w, vars){
+  const issues=[]; if(!w) return {issues:[{level:"error",msg:"No workflow selected"}],score:0};
+  const ids=new Set(w.nodes.map(n=>n.id));
+  if(!w.nodes.some(n=>n.type==="Trigger")) issues.push({level:"error",msg:"No Trigger node — the flow has no entry point"});
+  const labels={}; w.nodes.forEach(n=>{labels[n.label]=(labels[n.label]||0)+1});
+  Object.entries(labels).filter(([,c])=>c>1).forEach(([l])=>issues.push({level:"warn",msg:'Duplicate node label "'+l+'" makes logs ambiguous'}));
+  const linked=new Set(); w.links.forEach(([a,b])=>{linked.add(a);linked.add(b);
+    if(!ids.has(a)||!ids.has(b)) issues.push({level:"error",msg:"A connection points to a deleted node"})});
+  if(w.nodes.length>1) w.nodes.forEach(n=>{if(!linked.has(n.id)) issues.push({level:"warn",msg:'Orphan node "'+n.label+'" is not connected to anything'})});
+  // cycle detection (DFS, three colours)
+  const adj={}; w.nodes.forEach(n=>adj[n.id]=[]); w.links.forEach(([a,b])=>{if(adj[a])adj[a].push(b)});
+  const colour={}; let cycle=false;
+  const visit=id=>{colour[id]=1; for(const nx of adj[id]||[]){ if(colour[nx]===1) cycle=true; else if(!colour[nx]) visit(nx);} colour[id]=2;};
+  w.nodes.forEach(n=>{if(!colour[n.id])visit(n.id)});
+  if(cycle) issues.push({level:"error",msg:"Cycle detected — a real engine would loop forever; break the loop or add an exit condition"});
+  w.nodes.forEach(n=>{
+    const cfg=String(n.config||"");
+    if(/(password|secret|api[_-]?key|token|bearer)\s*[:=]/i.test(cfg)) issues.push({level:"error",msg:'"'+n.label+'" looks like it contains a secret — never store credentials in node config (localStorage is plain text)'});
+    for(const m of cfg.matchAll(/\{\{(\w+)\}\}/g)){ if(m[1]!=="payload" && !(m[1] in (vars||{}))) issues.push({level:"warn",msg:'Unknown variable {{'+m[1]+'}} in "'+n.label+'" — it will stay literal at run time'}); }
+    if(n.type==="Condition" && !w.links.some(([a])=>a===n.id)) issues.push({level:"warn",msg:'Condition "'+n.label+'" has no outgoing branch'});
+  });
+  const score=Math.max(0,100-issues.filter(i=>i.level==="error").length*25-issues.filter(i=>i.level==="warn").length*8);
+  return {issues,score};
+}
+function cronField(field,min,max){
+  const out=new Set();
+  for(const part of String(field).split(",")){
+    const step=part.includes("/")?+part.split("/")[1]:1, base=part.split("/")[0];
+    let lo=min,hi=max;
+    if(base!=="*"){ const r=base.split("-"); lo=+r[0]; hi=r.length>1?+r[1]:+r[0]; }
+    if(!(step>0)||isNaN(lo)||isNaN(hi)||lo<min||hi>max||lo>hi) return null;
+    for(let v=lo;v<=hi;v+=step) out.add(v);
+  }
+  return out;
+}
+function nextCronRuns(expr,from,count){
+  const f=String(expr).trim().split(/\s+/); if(f.length!==5) return {error:"Cron needs 5 fields: minute hour day-of-month month day-of-week"};
+  const mins=cronField(f[0],0,59),hrs=cronField(f[1],0,23),doms=cronField(f[2],1,31),mons=cronField(f[3],1,12),dows=cronField(f[4],0,7);
+  if(!mins||!hrs||!doms||!mons||!dows) return {error:"Invalid cron field (check ranges, lists, ranges and /steps)"};
+  if(dows.has(7)) dows.add(0);
+  const runs=[],d=new Date(from); d.setSeconds(0,0); d.setMinutes(d.getMinutes()+1);
+  for(let i=0;i<527040 && runs.length<(count||5);i++){
+    const domOk=doms.has(d.getDate()),dowOk=dows.has(d.getDay());
+    const dayOk=(f[2]!=="*"&&f[4]!=="*")?(domOk||dowOk):(domOk&&dowOk); /* standard cron: restricted DOM+DOW match either */
+    if(mins.has(d.getMinutes())&&hrs.has(d.getHours())&&dayOk&&mons.has(d.getMonth()+1)) runs.push(new Date(d));
+    d.setMinutes(d.getMinutes()+1);
+  }
+  return runs.length?{runs}:{error:"No run found in the next year — check the expression"};
+}
+function toMermaid(w){
+  const safe=s=>String(s).replace(/["\[\]]/g,"");
+  const lines=["flowchart LR"];
+  w.nodes.forEach((n,i)=>lines.push("  N"+i+'["'+safe(n.type)+": "+safe(n.label)+'"]'));
+  const idx=Object.fromEntries(w.nodes.map((n,i)=>[n.id,i]));
+  w.links.forEach(([a,b,label])=>{ if(a in idx && b in idx) lines.push("  N"+idx[a]+(label?" -->|"+safe(label)+"| ":" --> ")+"N"+idx[b]); });
+  return lines.join("\n");
+}
+/*PRO-CORE-END*/
+let zoom=1;
+function applyZoom(){$("#board").style.transform="scale("+zoom+")";$("#zoomLabel").textContent=Math.round(zoom*100)+"%";}
+$("#zoomIn").onclick=()=>{zoom=Math.min(1.6,+(zoom+0.1).toFixed(2));applyZoom()};
+$("#zoomOut").onclick=()=>{zoom=Math.max(0.4,+(zoom-0.1).toFixed(2));applyZoom()};
+$("#fitBtn").onclick=()=>{zoom=0.72;applyZoom();toast("Canvas fitted (72%)")};
+function renderLinks(){
+  const w=cur(),box=$("#linkList"); if(!w){box.innerHTML="";return}
+  const byId=Object.fromEntries(w.nodes.map(n=>[n.id,n]));
+  box.innerHTML=w.links.length?w.links.map(([a,b,label],i)=>
+    `<div class="linkRow"><span class="small">${esc(byId[a]?.label||"?")} → ${esc(byId[b]?.label||"?")}${label?` <span class="badge run">${esc(label)}</span>`:""}</span>
+     <span class="row"><button class="btn small" data-cycle="${i}" aria-label="Cycle branch label">Label</button><button class="btn small danger" data-unlink="${i}" aria-label="Remove connection">✕</button></span></div>`).join("")
+    :'<p class="muted small">No connections yet.</p>';
+  box.querySelectorAll("[data-unlink]").forEach(btn=>btn.onclick=()=>{w.links.splice(+btn.dataset.unlink,1);touch(w);render();renderLinks();toast("Connection removed")});
+  box.querySelectorAll("[data-cycle]").forEach(btn=>btn.onclick=()=>{const l=w.links[+btn.dataset.cycle];
+    l[2]=l[2]==="true"?"false":l[2]==="false"?undefined:"true"; if(!l[2])l.length=2; touch(w);renderLinks()});
+  const pb=$("#payloadBox"); if(document.activeElement!==pb && w.payload!==undefined) pb.value=w.payload;
+}
+$("#branchBtn").onclick=()=>{const w=cur();if(!w)return;let n=0;
+  w.nodes.filter(x=>x.type==="Condition").forEach(c=>{w.links.filter(([a])=>a===c.id).forEach((l,i)=>{l[2]=i===0?"true":"false";n++})});
+  touch(w);renderLinks();toast(n?n+" branch label(s) set":"No condition branches to label")};
+$("#validateBtn").onclick=()=>{const w=cur();const {issues,score}=validateWorkflow(w,state.vars);
+  $("#healthReport").innerHTML=`<p><span class="score">${score}</span> <span class="muted">/ 100 health score</span></p>`+
+   (issues.length?issues.map(i=>`<div class="issue ${i.level}">${i.level==="error"?"⛔":"⚠"} ${esc(i.msg)}</div>`).join("")
+                 :'<div class="issue ok">✓ No problems found — trigger, connections, variables and config all look clean.</div>');
+  renderLinks();};
+$("#dupNodeBtn").onclick=()=>{const w=cur();const n=w?.nodes.find(x=>x.id===selectedNode);
+  if(!n){toast("Select a node first");return}
+  const c=JSON.parse(JSON.stringify(n));c.id=uid();c.label+=" copy";c.x=Math.min(900,c.x+36);c.y=Math.min(470,c.y+36);
+  w.nodes.push(c);selectedNode=c.id;touch(w);render();renderLinks();toast("Node duplicated")};
+$("#pinPayload").onclick=()=>{const w=cur();if(!w)return;const v=$("#payloadBox").value.trim();
+  try{const parsed=JSON.parse(v||"{}");w.payload=JSON.stringify(parsed,null,2);$("#payloadBox").value=w.payload;touch(w);
+    $("#payloadOut").innerHTML='<p class="badge on">Pinned ✓</p> <span class="muted">Keys: '+esc(Object.keys(parsed).join(", ")||"none")+"</span>";}
+  catch(e){$("#payloadOut").innerHTML='<p class="badge off" role="alert">Invalid JSON: '+esc(e.message)+"</p>"}};
+$("#previewExpr").onclick=()=>{const w=cur();if(!w)return;let payload={};
+  try{payload=JSON.parse($("#payloadBox").value||"{}")}catch{toast("Fix the payload JSON first");return}
+  const rows=w.nodes.map(n=>{const out=String(n.config||"").replace(/\{\{payload\.(\w+)\}\}/g,(m,k)=>payload[k]??m);
+    return `<div class="linkRow"><span class="small"><b>${esc(n.label)}</b></span><code class="small">${esc(substitute(out)||"—")}</code></div>`}).join("");
+  $("#payloadOut").innerHTML="<p class='muted small'>Resolved config per node:</p>"+rows;};
+$("#cronBtn").onclick=()=>{const r=nextCronRuns($("#cronBox").value,new Date(),5);
+  $("#cronOut").innerHTML=r.error?`<p class="badge off" role="alert">${esc(r.error)}</p>`
+    :"<ol>"+r.runs.map(d=>"<li>"+esc(d.toLocaleString())+"</li>").join("")+"</ol><p class='muted small'>Preview only — this page has no scheduler and cannot fire while closed.</p>";};
+function download(name,text,type){const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([text],{type:type||"application/json"}));a.download=name;a.click();URL.revokeObjectURL(a.href)}
+$("#exportOne").onclick=()=>{const w=cur();if(!w)return;
+  download("flowcircuit-workflow.json",JSON.stringify({app:"flowcircuit",kind:"single-workflow",version:3,exportedAt:now(),workflow:w},null,2));toast("Workflow exported")};
+$("#copyMermaid").onclick=async()=>{const w=cur();if(!w)return;const text=toMermaid(w);
+  try{await navigator.clipboard.writeText(text);toast("Mermaid diagram copied")}catch{download("workflow.mmd",text,"text/plain");toast("Clipboard unavailable — downloaded .mmd instead")}};
+/* undo/redo: snapshot watcher (debounced) so every edit is undoable */
+const undoStack=[],redoStack=[];let lastSnapshot=JSON.stringify(state),applyingSnapshot=false;
+setInterval(()=>{if(applyingSnapshot)return;const s=JSON.stringify(state);
+  if(s!==lastSnapshot){undoStack.push(lastSnapshot);if(undoStack.length>40)undoStack.shift();redoStack.length=0;lastSnapshot=s;}},1200);
+function applySnapshot(s){applyingSnapshot=true;state=JSON.parse(s);selectedNode=null;save();render();renderLinks();
+  lastSnapshot=JSON.stringify(state);setTimeout(()=>applyingSnapshot=false,50);}
+function doUndo(){if(!undoStack.length){toast("Nothing to undo");return}redoStack.push(JSON.stringify(state));applySnapshot(undoStack.pop());toast("Undone")}
+function doRedo(){if(!redoStack.length){toast("Nothing to redo");return}undoStack.push(JSON.stringify(state));applySnapshot(redoStack.pop());toast("Redone")}
+$("#undoBtn2").onclick=doUndo;$("#redoBtn2").onclick=doRedo;
+document.addEventListener("keydown",e=>{const typing=/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName);
+  if(typing)return;
+  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="z"&&!e.shiftKey){e.preventDefault();doUndo()}
+  if((e.ctrlKey||e.metaKey)&&(e.key.toLowerCase()==="y"||(e.key.toLowerCase()==="z"&&e.shiftKey))){e.preventDefault();doRedo()}});
+renderLinks();
+
+/* ===== v3 Execution engine: real local dataflow, safe expressions, batch, reports ===== */
+/*V3-CORE-START*/
+function tokenizeExpr(src){
+  const toks=[];let i=0;const s=String(src||"");
+  while(i<s.length){const c=s[i];
+    if(/\s/.test(c)){i++;continue}
+    if(/[0-9]/.test(c)||(c==="."&&/[0-9]/.test(s[i+1]||""))){let j=i;while(j<s.length&&/[0-9.]/.test(s[j]))j++;toks.push({t:"num",v:parseFloat(s.slice(i,j))});i=j;continue}
+    if(c==='"'||c==="'"){let j=i+1,out="";while(j<s.length&&s[j]!==c){if(s[j]==="\\")j++;out+=s[j];j++}if(j>=s.length)throw new Error("Unterminated string");toks.push({t:"str",v:out});i=j+1;continue}
+    const two=s.slice(i,i+2);
+    if(["==","!=","<=",">=","&&","||"].includes(two)){toks.push({t:"op",v:two});i+=2;continue}
+    if("+-*/%<>!(),.".includes(c)){toks.push({t:"op",v:c});i++;continue}
+    if(/[A-Za-z_]/.test(c)){let j=i;while(j<s.length&&/[A-Za-z0-9_]/.test(s[j]))j++;toks.push({t:"id",v:s.slice(i,j)});i=j;continue}
+    throw new Error("Unexpected character: "+c);
+  }
+  toks.push({t:"eof",v:""});return toks;
+}
+function evalExpr(src,ctx){
+  ctx=ctx||{};const payload=ctx.payload||{},vars=ctx.vars||{};
+  const toks=tokenizeExpr(src);let p=0;
+  const peek=()=>toks[p],next=()=>toks[p++];
+  const truthy=v=>!!v;
+  function parseOr(){let v=parseAnd();while(peek().v==="||"||peek().v==="or"){next();const r=parseAnd();v=truthy(v)||truthy(r)}return v}
+  function parseAnd(){let v=parseCmp();while(peek().v==="&&"||peek().v==="and"){next();const r=parseCmp();v=truthy(v)&&truthy(r)}return v}
+  function parseCmp(){let v=parseAdd();
+    while(["==","!=","<",">","<=",">=","contains","startsWith","endsWith"].includes(peek().v)){const op=next().v,r=parseAdd();
+      v=op==="=="?v==r:op==="!="?v!=r:op==="<"?v<r:op===">"?v>r:op==="<="?v<=r:op===">="?v>=r:
+        op==="contains"?String(v??"").includes(String(r??"")):
+        op==="startsWith"?String(v??"").startsWith(String(r??"")):String(v??"").endsWith(String(r??""));}
+    return v}
+  function parseAdd(){let v=parseMul();while(peek().v==="+"||peek().v==="-"){const op=next().v,r=parseMul();
+    v=op==="+"?(typeof v==="string"||typeof r==="string"?String(v??"")+String(r??""):(+v||0)+(+r||0)):(+v||0)-(+r||0)}return v}
+  function parseMul(){let v=parseUnary();while(["*","/","%"].includes(peek().v)){const op=next().v,r=parseUnary();
+    v=op==="*"?((+v||0)*(+r||0)):op==="/"?((+r===0)?null:(+v||0)/(+r)):((+r===0)?null:(+v||0)%(+r))}return v}
+  function parseUnary(){if(peek().v==="!"||peek().v==="not"){next();return !truthy(parseUnary())}
+    if(peek().v==="-"){next();return -(+parseUnary()||0)}return parsePrimary()}
+  function lookup(path){
+    let cur;
+    if(path[0]==="payload"){cur=payload;path=path.slice(1)}
+    else if(path[0]==="vars"){cur=vars;path=path.slice(1)}
+    else if(path[0] in payload)cur=payload;
+    else if(path[0] in vars)cur=vars;
+    else return undefined;
+    for(const k of path){if(cur==null)return undefined;cur=cur[k]}
+    return cur;
+  }
+  function parsePrimary(){const tk=next();
+    if(tk.t==="num"||tk.t==="str")return tk.v;
+    if(tk.v==="("){const v=parseOr();if(next().v!==")")throw new Error("Missing )");return v}
+    if(tk.t==="id"){
+      if(tk.v==="true")return true;if(tk.v==="false")return false;if(tk.v==="null")return null;
+      if(peek().v==="("){next();const args=[];if(peek().v!==")"){args.push(parseOr());while(peek().v===","){next();args.push(parseOr())}}
+        if(next().v!==")")throw new Error("Missing ) in "+tk.v+"()");
+        const F={lower:v=>String(v??"").toLowerCase(),upper:v=>String(v??"").toUpperCase(),trim:v=>String(v??"").trim(),
+          len:v=>Array.isArray(v)||typeof v==="string"?v.length:0,round:v=>Math.round(+v||0),
+          abs:v=>Math.abs(+v||0),default:(v,d)=>v===undefined||v===null||v===""?d:v,
+          number:v=>{const n=parseFloat(v);return isNaN(n)?0:n},string:v=>String(v??"")};
+        if(!F[tk.v])throw new Error("Unknown function "+tk.v+"() — allowed: "+Object.keys(F).join(", "));
+        return F[tk.v](...args);}
+      const path=[tk.v];while(peek().v==="."){next();const seg=next();if(seg.t!=="id")throw new Error("Expected field after .");path.push(seg.v)}
+      return lookup(path);
+    }
+    throw new Error("Unexpected token: "+(tk.v||tk.t));
+  }
+  const out=parseOr();
+  if(peek().t!=="eof")throw new Error("Trailing characters in expression");
+  return out;
+}
+function substituteData(s,data,vars){
+  return String(s||"").replace(/\{\{\s*([\w.]+)\s*\}\}/g,(m,path)=>{
+    const v=evalExpr(path,{payload:data||{},vars:vars||{}});
+    return v===undefined||v===null?m:String(v);});
+}
+function applyTransform(config,data,vars){
+  const out={...(data||{})},changes={};
+  for(const raw of String(config||"").split(/[\n;]+/)){
+    const line=raw.trim();if(!line)continue;
+    const m=line.match(/^(?:set\s+)?([A-Za-z_][\w.]*)\s*=\s*(.+)$/);
+    if(!m)throw new Error('Transform line must look like key = expression: "'+line+'"');
+    let val;
+    try{val=evalExpr(m[2],{payload:out,vars:vars||{}})}
+    catch(e){ // fall back to {{template}} text
+      val=substituteData(m[2],out,vars);}
+    const parts=m[1].split(".");let cur=out;
+    for(let i=0;i<parts.length-1;i++){cur[parts[i]]=cur[parts[i]]&&typeof cur[parts[i]]==="object"?cur[parts[i]]:{};cur=cur[parts[i]]}
+    cur[parts[parts.length-1]]=val;changes[m[1]]=val;
+  }
+  return {data:out,changes};
+}
+function executeWorkflow(w,payload,vars){
+  if(!w||!Array.isArray(w.nodes))return {status:"failed",steps:[],actions:[],finalData:{},error:"No workflow"};
+  const byId=Object.fromEntries(w.nodes.map(n=>[n.id,n]));
+  const incoming={},outgoing={};
+  w.nodes.forEach(n=>{incoming[n.id]=[];outgoing[n.id]=[]});
+  (w.links||[]).forEach(([a,b,label])=>{if(byId[a]&&byId[b]){incoming[b].push({from:a,label});outgoing[a].push({to:b,label})}});
+  // topological order (stable, cycle-safe)
+  const indeg={};w.nodes.forEach(n=>indeg[n.id]=incoming[n.id].length);
+  const queue=w.nodes.filter(n=>indeg[n.id]===0),order=[],seen=new Set();
+  while(queue.length){const n=queue.shift();if(seen.has(n.id))continue;seen.add(n.id);order.push(n);
+    outgoing[n.id].forEach(e=>{if(--indeg[e.to]<=0)queue.push(byId[e.to])});}
+  const cycle=w.nodes.filter(n=>!seen.has(n.id));
+  const results={},steps=[],actions=[];
+  let anyFailed=false;
+  for(const n of order){
+    const inc=incoming[n.id];
+    const activeInc=inc.filter(e=>{const r=results[e.from];if(!r||r.status!=="success")return false;
+      if(e.label==="true")return r.condition===true;if(e.label==="false")return r.condition===false;return true;});
+    if(inc.length&&!activeInc.length){
+      results[n.id]={status:"skipped",data:{}};
+      steps.push({id:n.id,label:n.label,type:n.type,status:"skipped",attempts:0,output:{},note:"Branch not taken or upstream failed"});
+      continue;
+    }
+    let data={...(payload||{})};
+    activeInc.forEach(e=>{data={...data,...results[e.from].data}});
+    const cfg=String(n.config||"");
+    const failTimes=(cfg.match(/failTimes\s*=\s*(\d+)/)||[])[1];
+    const alwaysFail=failTimes===undefined&&/\bfail\b/i.test(cfg);
+    const maxAttempts=1+Math.max(0,Math.min(3,n.retries||0));
+    let attempts=0,ok=false,error="",output=data,condition,delayMs=0,note="";
+    while(attempts<maxAttempts&&!ok){
+      attempts++;
+      try{
+        if(alwaysFail||(failTimes!==undefined&&attempts<=+failTimes))throw new Error("Simulated failure (rehearsal)");
+        if(n.type==="Transform"){const r=applyTransform(cfg,data,vars);output=r.data;note="Set "+Object.keys(r.changes).join(", ")}
+        else if(n.type==="Condition"){
+          const expr=cfg.replace(/^\s*if\s+/i,"").trim()||"true";
+          condition=!!evalExpr(expr,{payload:data,vars:vars||{}});
+          output={...data,_condition:condition};note="Condition → "+condition;
+        }
+        else if(n.type==="Delay"){
+          const m=cfg.match(/(\d+(?:\.\d+)?)\s*(ms|s|sec|seconds|m|min)?/i);
+          delayMs=m?Math.round(parseFloat(m[1])*((m[2]||"s").toLowerCase().startsWith("m")&&m[2].toLowerCase()!=="ms"?60000:(m[2]||"s").toLowerCase()==="ms"?1:1000)):0;
+          output=data;note="Wait "+delayMs+" ms (capped in UI playback)";
+        }
+        else if(["Send Email","Notify","Database","HTTP Request","Code (simulated)"].includes(n.type)){
+          const rendered=substituteData(cfg,data,vars);
+          const action={node:n.label,kind:n.type,detail:rendered,simulated:true};
+          if(n.type==="HTTP Request"){const hm=rendered.match(/^(GET|POST|PUT|PATCH|DELETE)\s+(\S+)/i);
+            action.method=hm?hm[1].toUpperCase():"GET";action.url=hm?hm[2]:"(no URL in config)";action.status=200;}
+          actions.push(action);
+          output={...data,lastAction:action};note="Recorded locally — nothing sent";
+        }
+        else{output=data;note=n.type==="Trigger"||n.type==="Webhook"?"Entry point — payload received":"Passed data through"}
+        ok=true;
+      }catch(e){error=e.message;ok=false}
+    }
+    if(!ok){anyFailed=true;
+      results[n.id]={status:n.continueOnError?"success":"failed",data,condition};
+      steps.push({id:n.id,label:n.label,type:n.type,status:"failed",attempts,output:data,error,note:n.continueOnError?"Continuing despite failure (configured)":"Downstream nodes will be skipped"});
+      if(n.continueOnError)results[n.id].status="success";
+    }else{
+      results[n.id]={status:"success",data:output,condition};
+      steps.push({id:n.id,label:n.label,type:n.type,status:"success",attempts,output,delayMs,note});
+    }
+  }
+  cycle.forEach(n=>steps.push({id:n.id,label:n.label,type:n.type,status:"skipped",attempts:0,output:{},note:"Part of a cycle — never executed"}));
+  const lastOk=[...steps].reverse().find(s=>s.status==="success");
+  return {status:anyFailed||cycle.length?"failed":"success",steps,actions,
+    finalData:lastOk?lastOk.output:{...(payload||{})},
+    cycle:cyclesafe(cycle)};
+  function cyclesafe(c){return c.map(n=>n.label)}
+}
+function batchExecute(w,items,vars){
+  const runs=(items||[]).slice(0,200).map((item,i)=>({index:i,...executeWorkflow(w,item,vars)}));
+  return {total:runs.length,succeeded:runs.filter(r=>r.status==="success").length,
+    failed:runs.filter(r=>r.status!=="success").length,runs};
+}
+function runReportCsv(result){
+  const q=v=>'"'+String(v??"").replace(/"/g,'""')+'"';
+  const rows=[["node","type","status","attempts","note_or_error"].join(",")];
+  (result.steps||[]).forEach(s=>rows.push([q(s.label),q(s.type),q(s.status),s.attempts,q(s.error||s.note||"")].join(",")));
+  return rows.join("\n");
+}
+function sanitizeFlowState(data,uidFn){
+  const str=(v,max)=>String(v??"").slice(0,max||500);
+  const workflows=(Array.isArray(data?.workflows)?data.workflows:[]).slice(0,200).map(w=>{
+    const seen=new Set(),idMap={};
+    const nodes=(Array.isArray(w?.nodes)?w.nodes:[]).slice(0,500).map(n=>{
+      let id=str(n?.id,64).replace(/[^\w-]/g,"");
+      if(!id||seen.has(id))id=uidFn();
+      if(n?.id)idMap[n.id]=id;seen.add(id);
+      return {id,type:str(n?.type,40)||"Transform",
+        x:Math.max(0,Math.min(920,+n?.x||0)),y:Math.max(0,Math.min(480,+n?.y||0)),
+        label:str(n?.label,120)||str(n?.type,40)||"Node",config:str(n?.config,2000),
+        retries:Math.max(0,Math.min(3,+n?.retries||0)),continueOnError:!!n?.continueOnError};
+    });
+    const links=(Array.isArray(w?.links)?w.links:[]).slice(0,2000)
+      .map(l=>Array.isArray(l)?[idMap[l[0]]||l[0],idMap[l[1]]||l[1],l[2]==="true"||l[2]==="false"?l[2]:undefined]:null)
+      .filter(l=>l&&seen.has(l[0])&&seen.has(l[1])&&l[0]!==l[1])
+      .map(l=>l[2]?l:[l[0],l[1]]);
+    let wid=str(w?.id,64).replace(/[^\w-]/g,"");if(!wid)wid=uidFn();
+    return {id:wid,name:str(w?.name,160)||"Untitled workflow",desc:str(w?.desc,1000),
+      trigger:str(w?.trigger,60)||"Manual",tags:(Array.isArray(w?.tags)?w.tags:[]).slice(0,20).map(t=>str(t,40)),
+      active:!!w?.active,updatedAt:str(w?.updatedAt,40)||new Date().toISOString(),
+      payload:typeof w?.payload==="string"?w.payload.slice(0,20000):undefined,nodes,links};
+  });
+  const vars={};if(data?.vars&&typeof data.vars==="object"&&!Array.isArray(data.vars))
+    Object.entries(data.vars).slice(0,200).forEach(([k,v])=>{const key=k.replace(/[^\w]/g,"");if(key)vars[key]=str(v,2000)});
+  const runs=(Array.isArray(data?.runs)?data.runs:[]).slice(0,200).map(r=>({
+    id:str(r?.id,64)||uidFn(),workflowId:str(r?.workflowId,64),workflow:str(r?.workflow,160),
+    at:str(r?.at,40),status:r?.status==="success"?"success":"failed",
+    steps:Math.max(0,+r?.steps||0),ms:Math.max(0,+r?.ms||0)}));
+  return {workflows,runs,vars,selectedId:workflows[0]?.id};
+}
+/*V3-CORE-END*/
+let lastRunResult=null;
+function currentPayload(){
+  const raw=$("#payloadBox").value.trim()||cur()?.payload||"{}";
+  try{const v=JSON.parse(raw);return v&&typeof v==="object"?v:{value:v}}catch(e){toast("Payload JSON is invalid: "+e.message);return null}
+}
+async function runWithData(){
+  const w=cur();if(!w||running)return;if(!w.nodes.length){toast("Add at least one node");return}
+  const payload=currentPayload();if(payload===null)return;
+  running=true;$("#runBtn").disabled=true;
+  const t0=performance.now(),result=executeWorkflow(w,payload,state.vars);
+  lastRunResult={workflow:w.name,at:now(),payload,...result};
+  const log=$("#log");let lines=[`▶ ${w.name} — dataflow run (local, nothing sent)`];
+  document.querySelectorAll(".node").forEach(el=>el.classList.remove("done","failed","running"));
+  for(const s of result.steps){
+    const el=document.querySelector(`.node[data-id="${CSS.escape(s.id)}"]`);
+    el?.classList.add("running");
+    await sleep(Math.min(900,220+(s.delayMs||0)));
+    el?.classList.remove("running");
+    el?.classList.add(s.status==="success"?"done":s.status==="failed"?"failed":"");
+    const icon=s.status==="success"?"✓":s.status==="failed"?"✗":"↷";
+    lines.push(`${icon} ${s.type} · ${s.label}${s.attempts>1?` (${s.attempts} attempts)`:""} — ${s.error||s.note||s.status}`);
+    log.textContent=lines.join("\n");log.scrollTop=log.scrollHeight;
+  }
+  const ms=Math.round(performance.now()-t0);
+  lines.push(result.status==="success"?`■ Run succeeded in ${ms} ms — simulated only.`:`■ Run finished with failures/skips in ${ms} ms.`);
+  if(result.cycle?.length)lines.push("⚠ Cycle nodes never executed: "+result.cycle.join(", "));
+  log.textContent=lines.join("\n");
+  $("#runDataOut").innerHTML=
+    `<h3>Final data</h3><div class="log" style="height:auto;max-height:220px">${esc(JSON.stringify(result.finalData,null,2))}</div>`+
+    (result.actions.length?`<h3>Local action records (${result.actions.length}) — nothing was sent</h3>`+
+      result.actions.map(a=>`<div class="linkRow"><span class="small"><b>${esc(a.kind)}</b> · ${esc(a.node)}</span><code class="small">${esc(a.detail||"")}</code></div>`).join("")
+      :'<p class="muted small">No email/HTTP/database/notify actions were recorded.</p>');
+  state.runs.unshift({id:uid(),workflowId:w.id,workflow:w.name,at:now(),status:result.status,steps:result.steps.filter(s=>s.status!=="skipped").length,ms});
+  state.runs=state.runs.slice(0,200);save();running=false;$("#runBtn").disabled=false;render();renderLinks();
+  document.querySelectorAll(".node").forEach(el=>setTimeout(()=>el.classList.remove("done","failed"),5000));
+}
+$("#runDataBtn").onclick=runWithData;
+$("#batchBtn").onclick=()=>{
+  const w=cur();if(!w)return;const payload=currentPayload();if(payload===null)return;
+  let items=Array.isArray(payload)?payload:null;
+  if(!items){ // derive a deterministic 5-item rehearsal batch from the pinned payload
+    items=Array.from({length:5},(_,i)=>({...payload,index:i+1,
+      email:payload.email?String(payload.email).replace("@","+"+(i+1)+"@"):undefined,
+      amount:typeof payload.amount==="number"?payload.amount*(i+1):undefined}));
+  }
+  const r=batchExecute(w,items,state.vars);lastRunResult={workflow:w.name,at:now(),batch:r};
+  $("#runDataOut").innerHTML=`<div class="issue ${r.failed?"error":"ok"}">Batch: <b>${r.succeeded}/${r.total} succeeded</b>, ${r.failed} failed. `+
+    `Per item: ${r.runs.map(x=>"#"+(x.index+1)+" "+x.status).join(" · ")}</div>`+
+    `<p class="muted small">Batch input: ${Array.isArray(payload)?"your payload array":"5 items derived from the pinned payload (index/email/amount varied)"}. Cap 200 items.</p>`;
+  toast("Batch run complete: "+r.succeeded+"/"+r.total+" succeeded");
+};
+$("#exprBtn").onclick=()=>{
+  const payload=currentPayload();if(payload===null)return;
+  try{const v=evalExpr($("#exprBox").value,{payload:Array.isArray(payload)?payload[0]||{}:payload,vars:state.vars});
+    $("#exprOut").innerHTML=`<div class="issue ok">= <b>${esc(JSON.stringify(v)??"undefined")}</b></div>`;}
+  catch(e){$("#exprOut").innerHTML=`<div class="issue error" role="alert">${esc(e.message)}</div>`}
+};
+$("#reportJsonBtn").onclick=()=>{if(!lastRunResult){toast("Run the workflow first");return}
+  download("flowcircuit-run-report.json",JSON.stringify(lastRunResult,null,2));toast("Run report downloaded")};
+$("#reportCsvBtn").onclick=()=>{if(!lastRunResult?.steps){toast("Run the workflow first (batch reports are JSON)");return}
+  download("flowcircuit-run-report.csv",runReportCsv(lastRunResult),"text/csv");toast("CSV report downloaded")};
+function netPill(){const el=$("#netPill");if(el)el.textContent=navigator.onLine?"● Online — app still makes zero network calls":"● Offline — fully usable"}
+addEventListener("online",netPill);addEventListener("offline",netPill);netPill();
+$("#storageBtn").onclick=()=>{
+  const bytes=new Blob([localStorage.getItem(KEY)||""]).size;
+  $("#storageOut").innerHTML=`<p class="small">Local data: <b>${(bytes/1024).toFixed(1)} KB</b> in this browser profile. Export regularly — clearing site data deletes it.</p>`;
+};
+
+save();render();renderLinks();
+</script>
+</body>
+</html>
